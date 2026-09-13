@@ -1,0 +1,343 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Services.Mpris
+import qs.Commons
+import qs.Ui
+import "services"
+import "stubs"
+
+// Ported from illogical-impulse's modules/ii/bar/Media.qml (92 lines) onto
+// Omarchy's BarWidget host, backed by this plugin's port of ii's
+// services/MprisController.qml (see services/MprisController.qml),
+// including tslove923/dots-hyprland commit 4090cec2's active-player-
+// selection + browser-media-visibility fix.
+//
+// The bar glyph + scrolling label below is ii's Media.qml as ported.
+// Hovering it also opens a small preview popup -- built on Omarchy's own
+// PopupCard (triggerMode: "hover"), not ii's PanelWindow-based
+// mediaControls/MediaControls.qml + PlayerControl.qml (~570 more lines
+// pulling in cava for a visualizer, GlobalFocusGrab, layer-shell popups,
+// Notifications, etc. -- still out of scope, see the top-level README) --
+// but its *content* (album art, title/artist/album, prev/play-pause/next)
+// mirrors what PlayerControl.qml shows for a single player, since that's
+// the actual content this plugin is porting, just re-hosted on a lighter
+// popup mechanism.
+BarWidget {
+  id: root
+  moduleName: "trevor.ii-mpris-indicator"
+
+  readonly property MprisPlayer activePlayer: MprisController.activePlayer
+  readonly property bool hasMedia: root.activePlayer !== null
+  readonly property bool verbose: Config.options.bar.verbose
+  property real maxLabelWidth: 180
+
+  // Ported from ii's modules/common/functions/StringUtils.qml
+  // (cleanMusicTitle) -- strips a leading "(remix)" / "[HQ]" / etc.
+  // bracket annotation some sources prefix onto the title.
+  function cleanMusicTitle(title) {
+    if (!title) return "";
+    title = title.replace(/^ *\([^)]*\) */g, " ");
+    title = title.replace(/^ *\[[^\]]*\] */g, " ");
+    title = title.replace(/^ *\{[^\}]*\} */g, " ");
+    title = title.replace(/^ *【[^】]*】/, "");
+    title = title.replace(/^ *《[^》]*》/, "");
+    title = title.replace(/^ *「[^」]*」/, "");
+    title = title.replace(/^ *『[^』]*』/, "");
+    return title.trim();
+  }
+
+  // Track metadata comes from other processes' MPRIS announcements
+  // (browsers included), so it's treated as untrusted: stripped of
+  // markup/control characters and capped in length here, and every Text
+  // below is additionally pinned to PlainText rather than left on Qt's
+  // default AutoText (which would sniff and render HTML-looking metadata,
+  // including remote image tags, as rich text). The stripping matters most
+  // for tooltipText, which goes to the host's own showTooltip() -- a sink
+  // this plugin can't pin a textFormat on.
+  //
+  // Filters by code point rather than a regex control-character escape, so
+  // this source file has no literal control bytes in it.
+  function capped(s, max) {
+    if (!s) return "";
+    let cleaned = "";
+    for (let i = 0; i < s.length && cleaned.length <= max; i++) {
+      const ch = s.charAt(i);
+      const code = s.charCodeAt(i);
+      if (ch === "<" || ch === ">" || ch === "&") continue;
+      const isC0 = code <= 31;
+      const isDel = code === 127;
+      const isC1 = code >= 128 && code <= 159;
+      if (isC0 || isDel || isC1) continue;
+      cleaned += ch;
+    }
+    return cleaned.length > max ? cleaned.slice(0, max) : cleaned;
+  }
+
+  readonly property string rawTitle: capped(root.activePlayer?.trackTitle ?? "", 300)
+  readonly property string cleanedTitle: root.cleanMusicTitle(root.rawTitle) || "No media"
+  readonly property string artist: capped(root.activePlayer?.trackArtist ?? "", 300)
+  readonly property string album: capped(root.activePlayer?.trackAlbum ?? "", 300)
+  readonly property string labelText: `${root.cleanedTitle}${root.artist ? ' • ' + root.artist : ''}`
+  readonly property string tooltipText: root.hasMedia ? root.labelText : "No media"
+
+  // MPRIS artUrl is announced by another (possibly untrusted) process, so
+  // it isn't handed to Image.source unvalidated -- only a plain https URL
+  // or a file:// path under the user's own home is accepted; anything else
+  // (other schemes, path traversal outside HOME) is treated as "no art".
+  // This bounds *which* resources get fetched, not decode size/bytes for a
+  // remote https image -- Image has no such cap of its own, so a
+  // misbehaving player could still make the shell fetch/decode a large
+  // remote image. Acceptable here (personal, unpublished, single-user
+  // plugin); would need a bounded fetch helper before publishing.
+  function isSafeArtUrl(url) {
+    if (!url) return false;
+    if (url.indexOf("https://") === 0) return true;
+    if (url.indexOf("file://") === 0) {
+      const home = Quickshell.env("HOME") || "";
+      return home.length > 0 && url.indexOf("file://" + home + "/") === 0;
+    }
+    return false;
+  }
+  readonly property string artUrl: {
+    const url = root.activePlayer?.trackArtUrl ?? "";
+    return isSafeArtUrl(url) ? url : "";
+  }
+
+  implicitWidth: row.implicitWidth + Style.space(14)
+  implicitHeight: root.barSize
+
+  // Hover-preview open/close, debounced: opening waits a beat so a mouse
+  // just passing over the widget doesn't flash the popup, and closing waits
+  // a beat so the cursor has time to travel from the widget into the
+  // popup (to reach the transport buttons) without it disappearing first.
+  property bool widgetHovered: false
+  property bool popupOpen: false
+
+  function scheduleOpen() {
+    closeTimer.stop();
+    if (root.hasMedia) openTimer.restart();
+  }
+  function scheduleClose() {
+    openTimer.stop();
+    closeTimer.restart();
+  }
+
+  onWidgetHoveredChanged: root.widgetHovered ? root.scheduleOpen() : root.scheduleClose()
+  onHasMediaChanged: if (!root.hasMedia) root.popupOpen = false
+
+  Timer {
+    id: openTimer
+    interval: 400
+    onTriggered: root.popupOpen = true
+  }
+  Timer {
+    id: closeTimer
+    interval: 300
+    onTriggered: {
+      if (!root.widgetHovered && !preview.containsMouse) root.popupOpen = false;
+    }
+  }
+  Connections {
+    target: preview
+    function onContainsMouseChanged() {
+      if (preview.containsMouse) closeTimer.stop();
+      else root.scheduleClose();
+    }
+  }
+
+  Timer {
+    running: root.activePlayer?.playbackState === MprisPlaybackState.Playing
+    interval: Config.options.resources.updateInterval
+    repeat: true
+    onTriggered: root.activePlayer.positionChanged()
+  }
+
+  MouseArea {
+    anchors.fill: parent
+    hoverEnabled: true
+    cursorShape: root.hasMedia ? Qt.PointingHandCursor : Qt.ArrowCursor
+    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.BackButton | Qt.ForwardButton | Qt.RightButton
+    onPressed: (event) => {
+      if (!root.activePlayer) return;
+      if (event.button === Qt.MiddleButton || event.button === Qt.LeftButton) {
+        MprisController.togglePlaying();
+      } else if (event.button === Qt.BackButton) {
+        MprisController.previous();
+      } else if (event.button === Qt.ForwardButton || event.button === Qt.RightButton) {
+        MprisController.next();
+      }
+    }
+    onEntered: {
+      root.widgetHovered = true;
+      if (!root.hasMedia && root.bar) root.bar.showTooltip(root, root.tooltipText);
+    }
+    onExited: {
+      root.widgetHovered = false;
+      if (root.bar) root.bar.hideTooltip(root);
+    }
+  }
+
+  Row {
+    id: row
+    anchors.centerIn: parent
+    spacing: Style.space(6)
+
+    Text {
+      id: glyph
+      textFormat: Text.PlainText
+      anchors.verticalCenter: parent.verticalCenter
+      text: root.hasMedia ? (root.activePlayer.isPlaying ? "⏸" : "▶") : "♪"
+      color: root.bar ? root.bar.barForeground : Color.foreground
+      font.family: root.bar ? root.bar.fontFamily : Style.font.family
+      font.pixelSize: Style.font.body
+    }
+
+    Item {
+      id: scrollClip
+      visible: root.verbose && root.hasMedia && !root.vertical
+      width: Math.min(root.maxLabelWidth, labelItem.implicitWidth)
+      height: glyph.height
+      clip: true
+      anchors.verticalCenter: parent.verticalCenter
+
+      Text {
+        id: labelItem
+        textFormat: Text.PlainText
+        text: root.labelText
+        color: root.bar ? root.bar.barForeground : Color.foreground
+        font.family: root.bar ? root.bar.fontFamily : Style.font.family
+        font.pixelSize: Style.font.body
+        anchors.verticalCenter: parent.verticalCenter
+
+        property bool needsScroll: implicitWidth > scrollClip.width
+
+        NumberAnimation on x {
+          running: labelItem.needsScroll && scrollClip.visible
+          loops: Animation.Infinite
+          duration: Math.max(6000, labelItem.implicitWidth * 25)
+          from: scrollClip.width
+          to: -labelItem.implicitWidth
+          easing.type: Easing.Linear
+        }
+      }
+    }
+  }
+
+  PopupCard {
+    id: preview
+    anchorItem: root
+    bar: root.bar
+    owner: root
+    triggerMode: "hover"
+    open: root.popupOpen
+    contentWidth: preview.fittedContentWidth(Style.space(240))
+    contentHeight: preview.fittedContentHeight(previewColumn.implicitHeight)
+
+    ColumnLayout {
+      id: previewColumn
+      anchors.fill: parent
+      spacing: Style.space(10)
+
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Style.space(10)
+
+        Rectangle {
+          Layout.preferredWidth: Style.space(56)
+          Layout.preferredHeight: Style.space(56)
+          radius: Style.spacing.labelGap
+          color: Qt.darker(root.bar ? root.bar.barForeground : Color.foreground, 3)
+          clip: true
+
+          Image {
+            anchors.fill: parent
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            source: root.artUrl
+            visible: root.artUrl !== ""
+            sourceSize.width: 112
+            sourceSize.height: 112
+          }
+
+          Text {
+            anchors.centerIn: parent
+            visible: root.artUrl === ""
+            textFormat: Text.PlainText
+            text: "♪"
+            color: root.bar ? root.bar.barForeground : Color.foreground
+            font.family: root.bar ? root.bar.fontFamily : Style.font.family
+            font.pixelSize: Style.font.displayLarge
+          }
+        }
+
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: Style.space(2)
+
+          Text {
+            Layout.fillWidth: true
+            textFormat: Text.PlainText
+            text: root.cleanedTitle
+            color: root.bar ? root.bar.barForeground : Color.foreground
+            font.family: root.bar ? root.bar.fontFamily : Style.font.family
+            font.pixelSize: Style.font.subtitle
+            font.bold: true
+            elide: Text.ElideRight
+          }
+          Text {
+            Layout.fillWidth: true
+            visible: root.artist !== ""
+            textFormat: Text.PlainText
+            text: root.artist
+            color: root.bar ? root.bar.barForeground : Color.foreground
+            opacity: 0.8
+            font.family: root.bar ? root.bar.fontFamily : Style.font.family
+            font.pixelSize: Style.font.bodySmall
+            elide: Text.ElideRight
+          }
+          Text {
+            Layout.fillWidth: true
+            visible: root.album !== ""
+            textFormat: Text.PlainText
+            text: root.album
+            color: root.bar ? root.bar.barForeground : Color.foreground
+            opacity: 0.6
+            font.family: root.bar ? root.bar.fontFamily : Style.font.family
+            font.pixelSize: Style.font.caption
+            elide: Text.ElideRight
+          }
+        }
+      }
+
+      RowLayout {
+        Layout.fillWidth: true
+        Layout.alignment: Qt.AlignHCenter
+        spacing: Style.space(6)
+
+        Button {
+          iconText: "⏮"
+          foreground: root.bar ? root.bar.barForeground : Color.foreground
+          enabled: MprisController.canGoPrevious
+          opacity: enabled ? 1.0 : 0.4
+          onClicked: MprisController.previous()
+        }
+        Button {
+          iconText: root.hasMedia && root.activePlayer.isPlaying ? "⏸" : "▶"
+          foreground: root.bar ? root.bar.barForeground : Color.foreground
+          iconSize: Style.font.iconLarge
+          enabled: MprisController.canTogglePlaying
+          opacity: enabled ? 1.0 : 0.4
+          onClicked: MprisController.togglePlaying()
+        }
+        Button {
+          iconText: "⏭"
+          foreground: root.bar ? root.bar.barForeground : Color.foreground
+          enabled: MprisController.canGoNext
+          opacity: enabled ? 1.0 : 0.4
+          onClicked: MprisController.next()
+        }
+      }
+    }
+  }
+}

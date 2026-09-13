@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "trevor.ii-mpris-indicator",
+  "name": "ii MPRIS Indicator",
+  "version": "1.0.0",
+  "author": "tslove923",
+  "license": "MIT",
+  "description": "Now-playing title/artist bar widget ported from illogical-impulse's Media.qml + MprisController.qml, including tslove923/dots-hyprland's active-player-selection and browser-media-visibility fix (commit 4090cec2).",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "ii MPRIS Indicator",
+    "description": "Now-playing title/artist from the active MPRIS player",
+    "category": "Media",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
