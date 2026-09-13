@@ -6,6 +6,7 @@ import qs.Commons
 import qs.Ui
 import "services"
 import "stubs"
+import "widgets"
 
 // Ported from illogical-impulse's modules/ii/bar/Media.qml (92 lines) onto
 // Omarchy's BarWidget host, backed by this plugin's port of ii's
@@ -247,7 +248,7 @@ BarWidget {
           Layout.preferredWidth: Style.space(56)
           Layout.preferredHeight: Style.space(56)
           radius: Style.spacing.labelGap
-          color: Qt.darker(root.bar ? root.bar.barForeground : Color.foreground, 3)
+          color: Qt.darker(Color.popups.text, 3)
           clip: true
 
           Image {
@@ -265,7 +266,7 @@ BarWidget {
             visible: root.artUrl === ""
             textFormat: Text.PlainText
             text: "♪"
-            color: root.bar ? root.bar.barForeground : Color.foreground
+            color: Color.popups.text
             font.family: root.bar ? root.bar.fontFamily : Style.font.family
             font.pixelSize: Style.font.displayLarge
           }
@@ -279,7 +280,7 @@ BarWidget {
             Layout.fillWidth: true
             textFormat: Text.PlainText
             text: root.cleanedTitle
-            color: root.bar ? root.bar.barForeground : Color.foreground
+            color: Color.popups.text
             font.family: root.bar ? root.bar.fontFamily : Style.font.family
             font.pixelSize: Style.font.subtitle
             font.bold: true
@@ -290,7 +291,7 @@ BarWidget {
             visible: root.artist !== ""
             textFormat: Text.PlainText
             text: root.artist
-            color: root.bar ? root.bar.barForeground : Color.foreground
+            color: Color.popups.text
             opacity: 0.8
             font.family: root.bar ? root.bar.fontFamily : Style.font.family
             font.pixelSize: Style.font.bodySmall
@@ -301,7 +302,7 @@ BarWidget {
             visible: root.album !== ""
             textFormat: Text.PlainText
             text: root.album
-            color: root.bar ? root.bar.barForeground : Color.foreground
+            color: Color.popups.text
             opacity: 0.6
             font.family: root.bar ? root.bar.fontFamily : Style.font.family
             font.pixelSize: Style.font.caption
@@ -315,27 +316,68 @@ BarWidget {
         Layout.alignment: Qt.AlignHCenter
         spacing: Style.space(6)
 
+        // Real icons, ported from ii's PlayerControl.qml TrackChangeButton /
+        // play-pause button (Material Symbol names "skip_previous",
+        // "play_arrow"/"pause", "skip_next") via the vendored
+        // widgets/MaterialSymbol.qml -- not the literal Unicode glyphs
+        // ("⏮"/"⏸"/"▶"/"⏭") this used to use, which render as full-color
+        // emoji on most systems (hence yellow) and, being color-emoji
+        // glyphs, ignore any color/foreground property entirely. Omarchy's
+        // own Button still supplies the hit target/hover/press chrome
+        // (iconText left unset), sized reactively off the icon's own
+        // implicit size the same way it would size around built-in
+        // icon/text content.
         Button {
-          iconText: "⏮"
-          foreground: root.bar ? root.bar.barForeground : Color.foreground
+          id: prevButton
+          foreground: Color.popups.text
           enabled: MprisController.canGoPrevious
           opacity: enabled ? 1.0 : 0.4
+          implicitWidth: prevIcon.implicitWidth + horizontalPadding * 2
+          implicitHeight: prevIcon.implicitHeight + verticalPadding * 2
           onClicked: MprisController.previous()
+
+          MaterialSymbol {
+            id: prevIcon
+            anchors.centerIn: parent
+            text: "skip_previous"
+            iconSize: Style.font.icon
+            color: Color.popups.text
+          }
         }
         Button {
-          iconText: root.hasMedia && root.activePlayer.isPlaying ? "⏸" : "▶"
-          foreground: root.bar ? root.bar.barForeground : Color.foreground
-          iconSize: Style.font.iconLarge
+          id: playPauseButton
+          foreground: Color.popups.text
           enabled: MprisController.canTogglePlaying
           opacity: enabled ? 1.0 : 0.4
+          implicitWidth: playPauseIcon.implicitWidth + horizontalPadding * 2
+          implicitHeight: playPauseIcon.implicitHeight + verticalPadding * 2
           onClicked: MprisController.togglePlaying()
+
+          MaterialSymbol {
+            id: playPauseIcon
+            anchors.centerIn: parent
+            text: root.hasMedia && root.activePlayer.isPlaying ? "pause" : "play_arrow"
+            iconSize: Style.font.iconLarge
+            fill: 1
+            color: Color.popups.text
+          }
         }
         Button {
-          iconText: "⏭"
-          foreground: root.bar ? root.bar.barForeground : Color.foreground
+          id: nextButton
+          foreground: Color.popups.text
           enabled: MprisController.canGoNext
           opacity: enabled ? 1.0 : 0.4
+          implicitWidth: nextIcon.implicitWidth + horizontalPadding * 2
+          implicitHeight: nextIcon.implicitHeight + verticalPadding * 2
           onClicked: MprisController.next()
+
+          MaterialSymbol {
+            id: nextIcon
+            anchors.centerIn: parent
+            text: "skip_next"
+            iconSize: Style.font.icon
+            color: Color.popups.text
+          }
         }
       }
     }
