@@ -92,10 +92,16 @@ URL the active MPRIS player announces as `trackArtUrl` — which, for a
 browser tab, is typically a remote `https://` image URL the site itself
 serves. `BarWidget.isSafeArtUrl()` restricts this to plain `https://` URLs
 or a `file://` path under your own `$HOME` (rejecting other schemes and
-path traversal), but it does not cap how large an image a malicious or
-buggy player could point at, since Qt's `Image` element has no built-in
-fetch-size limit. Low risk for a single-user, unpublished plugin; would need
-a bounded fetch helper before this could be published.
+path traversal). A `file://` path (every player actually seen on this
+machine — Plexamp, the Zen/Firefox MPRIS bridge — uses one) is trusted and
+used directly, since it's already local. An `https://` URL is fetched
+first through `curl --max-filesize`/`--max-time` to a capped-size temp file
+under `$XDG_RUNTIME_DIR`, and only that local file is ever handed to Qt's
+`Image` element — which has no fetch-size limit of its own, so a
+misbehaving player could otherwise make the shell download and decode an
+arbitrarily large image just by announcing one. A fetch that's too big,
+too slow, or fails outright shows no art, same as the normal "no art"
+state.
 
 ## Install
 
