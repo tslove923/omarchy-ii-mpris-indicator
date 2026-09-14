@@ -253,9 +253,21 @@ Singleton {
 		if (this.canTogglePlaying) this.activePlayer.togglePlaying();
 	}
 
+	// canGoPrevious/canGoNext mirror the player's own MPRIS CanGoPrevious/
+	// CanGoNext, but previous()/next() below deliberately do NOT gate on
+	// them: Plexamp (org.mpris.MediaPlayer2.Plexamp) reports both false
+	// unconditionally while its Previous()/Next() methods work fine --
+	// confirmed directly over D-Bus (busctl call ... Next with
+	// CanGoNext=false still advanced the track). MPRIS's spec intent for
+	// these flags is "hide a control the player genuinely can't do" (e.g.
+	// a live stream with no track boundary), but plenty of real players
+	// misreport them, and calling Previous/Next on a player that truly
+	// doesn't support it is a harmless no-op, not an error -- so it's
+	// better to always attempt the call than to trust the flag and leave
+	// working controls looking (and acting) permanently disabled.
 	property bool canGoPrevious: this.activePlayer?.canGoPrevious ?? false;
 	function previous() {
-		if (this.canGoPrevious) {
+		if (this.activePlayer) {
 			this.__reverse = true;
 			this.activePlayer.previous();
 		}
@@ -263,7 +275,7 @@ Singleton {
 
 	property bool canGoNext: this.activePlayer?.canGoNext ?? false;
 	function next() {
-		if (this.canGoNext) {
+		if (this.activePlayer) {
 			this.__reverse = false;
 			this.activePlayer.next();
 		}

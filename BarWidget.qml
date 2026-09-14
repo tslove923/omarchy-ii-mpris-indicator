@@ -350,7 +350,10 @@ BarWidget {
         Button {
           id: prevButton
           foreground: Color.popups.text
-          enabled: MprisController.canGoPrevious
+          // Not gated on MprisController.canGoPrevious -- see the comment
+          // on that property in services/MprisController.qml (Plexamp
+          // reports it false unconditionally while Previous() works fine).
+          enabled: root.hasMedia
           opacity: enabled ? 1.0 : 0.4
           implicitWidth: prevIcon.implicitWidth + horizontalPadding * 2
           implicitHeight: prevIcon.implicitHeight + verticalPadding * 2
@@ -385,7 +388,10 @@ BarWidget {
         Button {
           id: nextButton
           foreground: Color.popups.text
-          enabled: MprisController.canGoNext
+          // Not gated on MprisController.canGoNext -- see the comment on
+          // that property in services/MprisController.qml (Plexamp reports
+          // it false unconditionally while Next() works fine).
+          enabled: root.hasMedia
           opacity: enabled ? 1.0 : 0.4
           implicitWidth: nextIcon.implicitWidth + horizontalPadding * 2
           implicitHeight: nextIcon.implicitHeight + verticalPadding * 2
