@@ -184,14 +184,18 @@ BarWidget {
     anchors.centerIn: parent
     spacing: Style.space(6)
 
-    Text {
+    MaterialSymbol {
       id: glyph
-      textFormat: Text.PlainText
       anchors.verticalCenter: parent.verticalCenter
-      text: root.hasMedia ? (root.activePlayer.isPlaying ? "⏸" : "▶") : "♪"
+      // Same MaterialSymbol names/fill as the hover-popup's play-pause
+      // button (already fixed) -- this bar-icon glyph used to be a literal
+      // Unicode emoji ("⏸"/"▶"/"♪"), which renders as full-color emoji on
+      // most systems (the reported "yellow"), ignores color entirely, and
+      // reads ambiguously at bar-icon size (the reported "backwards" look).
+      text: root.hasMedia ? (root.activePlayer.isPlaying ? "pause" : "play_arrow") : "music_note"
+      fill: root.hasMedia && root.activePlayer.isPlaying ? 1 : 0
       color: root.bar ? root.bar.barForeground : Color.foreground
-      font.family: root.bar ? root.bar.fontFamily : Style.font.family
-      font.pixelSize: Style.font.body
+      iconSize: Style.font.body
     }
 
     Item {
