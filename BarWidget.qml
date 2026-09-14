@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.Commons
 import qs.Ui
@@ -86,11 +87,6 @@ BarWidget {
   // it isn't handed to Image.source unvalidated -- only a plain https URL
   // or a file:// path under the user's own home is accepted; anything else
   // (other schemes, path traversal outside HOME) is treated as "no art".
-  // This bounds *which* resources get fetched, not decode size/bytes for a
-  // remote https image -- Image has no such cap of its own, so a
-  // misbehaving player could still make the shell fetch/decode a large
-  // remote image. Acceptable here (personal, unpublished, single-user
-  // plugin); would need a bounded fetch helper before publishing.
   function isSafeArtUrl(url) {
     if (!url) return false;
     if (url.indexOf("https://") === 0) return true;
@@ -104,6 +100,68 @@ BarWidget {
     const url = root.activePlayer?.trackArtUrl ?? "";
     return isSafeArtUrl(url) ? url : "";
   }
+
+  // isSafeArtUrl() above bounds *which* resources get fetched, not decode
+  // size/bytes for a remote https image -- Image has no such cap of its
+  // own, so a misbehaving player could otherwise make the shell fetch and
+  // decode an arbitrarily large remote image just by announcing a big
+  // trackArtUrl. A file:// path is already local (the player's own art
+  // cache under $HOME) and cheap, so it goes to Image.source directly; an
+  // https:// URL is fetched here first, through curl's own --max-filesize,
+  // to a capped-size local temp file, and only THAT local path is ever
+  // handed to Image.source. A fetch that's too large, too slow, or just
+  // fails leaves safeArtSource at "" (same as "no art").
+  property string safeArtSource: ""
+  property string _fetchedArtTempFile: ""
+
+  function _cleanupArtTempFile() {
+    if (root._fetchedArtTempFile !== "") {
+      cleanupArtProcess.command = ["rm", "-f", root._fetchedArtTempFile];
+      cleanupArtProcess.running = true;
+      root._fetchedArtTempFile = "";
+    }
+  }
+
+  onArtUrlChanged: {
+    artFetchProcess.running = false;
+    root._cleanupArtTempFile();
+    if (root.artUrl === "") {
+      root.safeArtSource = "";
+    } else if (root.artUrl.indexOf("file://") === 0) {
+      root.safeArtSource = root.artUrl;
+    } else {
+      root.safeArtSource = "";
+      const runtimeDir = Quickshell.env("XDG_RUNTIME_DIR") || "/tmp";
+      const tempFile = runtimeDir + "/omarchy-ii-mpris-art-" + Date.now() + "-" + Math.floor(Math.random() * 1000000) + ".img";
+      artFetchProcess.targetFile = tempFile;
+      artFetchProcess.forUrl = root.artUrl;
+      // 5MB/8s caps: generous for album art, small enough that a
+      // misbehaving/malicious source can't turn this into a slow or
+      // space-exhausting fetch.
+      artFetchProcess.command = ["curl", "--max-filesize", "5242880", "--max-time", "8", "-sS", "-o", tempFile, root.artUrl];
+      artFetchProcess.running = true;
+    }
+  }
+
+  Process {
+    id: artFetchProcess
+    property string targetFile: ""
+    property string forUrl: ""
+    onExited: exitCode => {
+      // forUrl guards against a slow fetch for a since-superseded track
+      // completing after the fact and showing the wrong art.
+      if (exitCode === 0 && forUrl === root.artUrl) {
+        root._fetchedArtTempFile = targetFile;
+        root.safeArtSource = "file://" + targetFile;
+      } else {
+        cleanupProc2.command = ["rm", "-f", targetFile];
+        cleanupProc2.running = true;
+      }
+    }
+  }
+  Process { id: cleanupArtProcess }
+  Process { id: cleanupProc2 }
+  Component.onDestruction: root._cleanupArtTempFile()
 
   implicitWidth: row.implicitWidth + Style.space(14)
   implicitHeight: root.barSize
@@ -275,20 +333,18 @@ BarWidget {
             anchors.fill: parent
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-            source: root.artUrl
-            visible: root.artUrl !== ""
+            source: root.safeArtSource
+            visible: root.safeArtSource !== ""
             sourceSize.width: 112
             sourceSize.height: 112
           }
 
-          Text {
+          MaterialSymbol {
             anchors.centerIn: parent
-            visible: root.artUrl === ""
-            textFormat: Text.PlainText
-            text: "♪"
+            visible: root.safeArtSource === ""
+            text: "music_note"
+            iconSize: Style.font.displayLarge
             color: Color.popups.text
-            font.family: root.bar ? root.bar.fontFamily : Style.font.family
-            font.pixelSize: Style.font.displayLarge
           }
         }
 
