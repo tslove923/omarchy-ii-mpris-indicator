@@ -213,6 +213,21 @@ BarWidget {
 
         property bool needsScroll: implicitWidth > scrollClip.width
 
+        // BUG FIX: switching from a long (actively scrolling) title to a
+        // shorter one -- e.g. the exact "pause Spotify, play something else"
+        // scenario -- flips needsScroll to false and stops this animation,
+        // but a stopped NumberAnimation leaves `x` frozen wherever it had
+        // scrolled to (often deep negative, mid-loop). scrollClip.width also
+        // shrinks immediately to fit the new (short) text, so that frozen
+        // negative x now sits entirely outside scrollClip's [0, width] clip
+        // region: the new title is set correctly (root.activePlayer?.
+        // trackTitle updates within ~150ms, confirmed live) but renders
+        // fully clipped-away/invisible -- exactly the "blank label" bug --
+        // until some later, unrelated title happens to need scrolling again
+        // and restarts the animation from its own valid on-screen `from`.
+        // Resetting x to 0 whenever the animation isn't running (not just
+        // for this specific transition) keeps a non-scrolling label always
+        // on-screen instead of relying on that coincidence.
         NumberAnimation on x {
           running: labelItem.needsScroll && scrollClip.visible
           loops: Animation.Infinite
@@ -220,6 +235,7 @@ BarWidget {
           from: scrollClip.width
           to: -labelItem.implicitWidth
           easing.type: Easing.Linear
+          onRunningChanged: if (!running) labelItem.x = 0
         }
       }
     }
