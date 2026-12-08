@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/tslove923/dots-hyprland",
+  "revision": "3dbe1333f02f0b78080eaae4ff6026e4579f642f",
+  "source": "public pinned repository, corroborated against archultra fork",
+  "sha256": {
+    "modules/ii/bar/Media.qml": "bce0f924f7a289258122850fc458a5ee2d22e22a25f22de4c6b2090808183528",
+    "modules/ii/mediaControls/MediaControls.qml": "a1ab51a0af065a190e3d2d8385b2447536daa291410e2d0d907545b1e3be149c",
+    "modules/ii/mediaControls/PlayerControl.qml": "d96607aae12bd666463c42d1306c868caa1482a20b8747633722670fde9e4807",
+    "services/MprisController.qml": "108c1e487180de925845b9f3f0943fbe56cb516bdd89abdf03088eb1ab92332c"
+  }
+}

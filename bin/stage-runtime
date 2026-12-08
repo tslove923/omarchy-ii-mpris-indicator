@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Stage originals and namespace bridge into an explicitly selected runtime copy."""
+import argparse
+from pathlib import Path
+import shutil
+p=argparse.ArgumentParser()
+p.add_argument("runtime", type=Path)
+a=p.parse_args()
+r=Path(__file__).resolve().parent.parent
+if not (a.runtime/"modules/common/Config.qml").is_file():
+    p.error("destination is not an ii runtime")
+for source in (r/"upstream").rglob("*.qml"):
+    destination=a.runtime/source.relative_to(r/"upstream")
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    shutil.copy2(source,destination)
+bridge=a.runtime.parent.parent/"native/mpris/NativeMediaBridge.qml"
+bridge.parent.mkdir(parents=True,exist_ok=True)
+shutil.copy2(r/"native/NativeMediaBridge.qml",bridge)
+shutil.copy2(r/"native/qmldir",bridge.parent/"qmldir")
+mount=a.runtime/"modules/nativeMediaBridge"
+if not mount.exists():
+    mount.symlink_to("../../../native/mpris",target_is_directory=True)
+helper=bridge.parent/"fetch-cover"
+shutil.copy2(r/"bin/fetch-cover",helper)
+helper.chmod(0o755)
+player=a.runtime/"modules/ii/mediaControls/PlayerControl.qml"
+s=player.read_text()
+old = 'command: [ "bash", "-c", `[ -f ${artFilePath} ] || curl -4 -sSL \'${targetFile}\' -o \'${artFilePath}\'` ]'
+new = 'command: [ "python3", Quickshell.env("II_NATIVE_MPRIS_COVER_HELPER") || FileUtils.trimFileProtocol(Quickshell.shellPath("../../native/mpris/fetch-cover")), targetFile, artFilePath ]'
+if s.count(old)!=1:
+    raise SystemExit("original cover command did not match; refusing speculative patch")
+player.write_text(s.replace(old,new))
+print("Staged exact fork QML, native bridge and shell-free cover downloader. Startup adapter is not modified.")

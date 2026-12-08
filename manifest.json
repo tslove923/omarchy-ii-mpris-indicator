@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "trevor.ii-native-mpris",
+  "name": "ii Native MPRIS",
+  "version": "1.0.0",
+  "author": "tslove923",
+  "license": "GPL-3.0-only",
+  "description": "Actual upstream Illogical Impulse Media.qml and MediaControls.qml, hosted in native ii.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "ui/Bar.qml"
+  },
+  "barWidget": {
+    "displayName": "ii Native MPRIS",
+    "category": "Media",
+    "allowMultiple": false,
+    "defaultSection": "left"
+  }
+}

@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Incremental rollback: restore the old ID, retaining all newer unrelated edits."""
+import json
+import os
+from pathlib import Path
+config=Path(os.environ.get('XDG_CONFIG_HOME',Path.home()/'.config'))/'omarchy/shell.json'
+document=json.loads(config.read_text())
+for rows in document.get('bar',{}).get('layout',{}).values():
+    if not isinstance(rows,list):continue
+    for row in rows:
+        if isinstance(row,dict) and row.get('id')=='trevor.ii-native-mpris':
+            row['id']='trevor.ii-mpris-indicator'
+temp=config.with_suffix('.ii-mpris-rollback.tmp')
+temp.write_text(json.dumps(document,indent=2)+'\n')
+temp.replace(config)
+print('Restored old MPRIS IDs only. No shell restart was performed.')
