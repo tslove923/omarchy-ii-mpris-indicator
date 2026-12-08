@@ -21,5 +21,6 @@ ShellRoot {
         MprisController.togglePlaying();
         MprisController.next();
         MprisController.previous();
+        console.log("NATIVE_MPRIS_VISUALIZER", bridge.visualizerPointCount);
         console.log("NATIVE_MPRIS_PASS", bridge.naturalWidth); Qt.quit(); } }
 }

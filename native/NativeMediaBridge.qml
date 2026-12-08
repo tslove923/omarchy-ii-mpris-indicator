@@ -41,7 +41,8 @@ Scope {
             Timer { id: hoverOpen; interval: 400; onTriggered: GlobalStates.mediaControlsOpen = true }
         }
     }
-    MediaControls {}
+    readonly property int visualizerPointCount: controls.visualizerPoints.length
+    MediaControls { id: controls }
     IpcHandler {
         target: "nativeMedia"
         function geometry(name: string, x: int, y: int, w: int, h: int): int {
@@ -50,7 +51,7 @@ Scope {
             root.slots = next;
             return Math.ceil(root.naturalWidth);
         }
-        function status(): string { return JSON.stringify({slots: root.slots, open: GlobalStates.mediaControlsOpen}); }
+        function status(): string { return JSON.stringify({slots: root.slots, open: GlobalStates.mediaControlsOpen, visualizerPoints: controls.visualizerPoints.length}); }
         function close(): void { GlobalStates.mediaControlsOpen = false; }
     }
 }

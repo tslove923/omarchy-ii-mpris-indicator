@@ -54,5 +54,10 @@ artist, original player-card construction, real cover download, and play/pause,
 next and previous dispatch **only against the fixture**. It never changes real
 playback. On archultra this passed on 2026-12-08. Initial tests also verified the
 original no-player placeholder and natural width of 102 px (fixture 259 px).
-The then-missing `cava` backend was explicitly detected, not represented as
-working. Host geometry/hover and visualizer require combined live verification.
+The missing `cava` dependency was installed at the exact configured repository
+version `1.0.0-1` from the Arch archive after the Omarchy mirror returned 404;
+its detached Arch packager signature was verified. A repeated native test
+observed 50 actual Cava visualizer points. `bash tests/wrapper-smoke.sh` also
+passed against real Omarchy imports on Wayland, verifying layer-local geometry
+and dynamic native-width replies. Combined production hover/placement still
+requires the coordinated shell restart.
