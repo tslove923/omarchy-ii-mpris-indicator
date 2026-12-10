@@ -18,5 +18,13 @@ change real playback for smoke tests. Run actual Omarchy host imports in a tiny
 isolated surface to test geometry. Existing old plugin/config stays recoverable;
 layout migration replaces only the widget ID and rollback is incremental.
 
+Deployment check: inspect the installed plugin path instead of assuming it is a
+symlink to the checkout. The MPRIS adapter can be an independent installed copy
+even when the shared control-center plugin is symlinked. Deploy the host input
+adapter and native bridge together: an input-transparent bridge paired with an
+old host adapter silently loses all clicks. Compare installed bytes, confirm
+the host's plugin-reload log, and probe IPC with the live desktop environment
+(especially WAYLAND_DISPLAY); bare SSH IPC can select a different instance set.
+
 Checks: tests/isolated-smoke.sh, tests/wrapper-smoke.sh, Python syntax, source
 hash verification, and git diff --check (upstream whitespace is preserved).

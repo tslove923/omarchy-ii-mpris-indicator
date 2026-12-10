@@ -30,4 +30,26 @@ new = 'command: [ "python3", Quickshell.env("II_NATIVE_MPRIS_COVER_HELPER") || F
 if s.count(old)!=1:
     raise SystemExit("original cover command did not match; refusing speculative patch")
 player.write_text(s.replace(old,new))
+# Nonvisual interaction: ask the media owner to activate its own tab/window.
+s=player.read_text()
+marker='    property string displayedArtFilePath: root.downloaded ? Qt.resolvedUrl(artFilePath) : ""'
+s=s.replace(marker, marker+'''
+
+    // MPRIS Raise lets the player select its actual media tab/window rather
+    // than opening a second copy of the track URL.
+    function activatePlayer(): bool {
+        if (!root.player?.canRaise) return false;
+        root.player.raise();
+        return true;
+    }''')
+marker='                    sourceSize.height: size\n                }'
+assert s.count(marker)==1, 'Artwork target changed; refusing speculative patch'
+s=s.replace(marker,marker+'''
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: root.player?.canRaise ?? false
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.activatePlayer()
+                }''')
+player.write_text(s)
 print("Staged exact fork QML, native bridge and shell-free cover downloader. Startup adapter is not modified.")

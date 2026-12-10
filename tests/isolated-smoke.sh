@@ -27,10 +27,12 @@ sleep 0.3
 '  > "$probe_root/native.log" 2>&1 || { cat "$probe_root/native.log"; exit 1; }
 cat "$probe_root/native.log"
 rg -q NATIVE_MPRIS_PASS "$probe_root/native.log"
+rg -q NATIVE_STYLE_PASS "$probe_root/native.log"
 rg -q 'NATIVE_MPRIS_VISUALIZER [1-9][0-9]*' "$probe_root/native.log"
 rg -q 'NATIVE_MPRIS_PLAYER Original QML Test' "$probe_root/native.log"
 rg -q PlayPause "$FIXTURE_LOG"
 rg -q Next "$FIXTURE_LOG"
 rg -q Previous "$FIXTURE_LOG"
+rg -q Raise "$FIXTURE_LOG"
 find "$XDG_CACHE_HOME" -path '*/media/coverart/*' -type f | rg -q .
 if rg 'TypeError:|ReferenceError:|is not a type|Type .* unavailable|Cannot assign to non-existent property|module .* is not installed' "$probe_root/native.log"; then exit 1; fi

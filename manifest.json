@@ -16,6 +16,10 @@
     "displayName": "ii Native MPRIS",
     "category": "Media",
     "allowMultiple": false,
-    "defaultSection": "left"
+    "defaultSection": "left",
+    "defaults": { "width": 180 },
+    "schema": [
+      { "key": "width", "type": "number", "label": "Width (px)", "min": 28, "max": 800, "defaultValue": 180 }
+    ]
   }
 }
