@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""Manage only this element; the shared runtime stays available to others."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+root = Path(__file__).resolve().parent.parent
+runtime = Path(os.environ.get("II_NATIVE_RUNTIME", str(Path.home()/".config/omarchy/plugins/omarchical-impulse.runtime")))
+if not (runtime/"bin/manage").is_file():
+    raise SystemExit("Install Omarchical Impulse Runtime first: run its bin/install [--packages].")
+sys.exit(subprocess.call([sys.executable, str(runtime/"bin/manage"), "uninstall", "mpris", str(root), *sys.argv[1:]]))

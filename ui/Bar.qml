@@ -9,6 +9,7 @@ import qs.Commons as Commons
 // running in the independent ii namespace. Host-owned input preserves dragging.
 BarWidget {
     id: root
+    Component.onCompleted: console.info("Omarchical Impulse mpris adapter runtime-split-v1")
     moduleName: "omarchical-impulse.mpris"
     property real nativeWidth: 120
     // Song titles must not resize this slot or push adjacent bar widgets.

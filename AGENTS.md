@@ -20,7 +20,7 @@ layout migration replaces only the widget ID and rollback is incremental.
 
 Deployment check: inspect the installed plugin path instead of assuming it is a
 symlink to the checkout. The MPRIS adapter can be an independent installed copy
-even when the shared control-center plugin is symlinked. Deploy the host input
+even when the shared runtime plugin is symlinked. Deploy the host input
 adapter and native bridge together: an input-transparent bridge paired with an
 old host adapter silently loses all clicks. Compare installed bytes, confirm
 the host's plugin-reload log, and probe IPC with the live desktop environment
@@ -28,3 +28,7 @@ the host's plugin-reload log, and probe IPC with the live desktop environment
 
 Checks: tests/isolated-smoke.sh, tests/wrapper-smoke.sh, Python syntax, source
 hash verification, and git diff --check (upstream whitespace is preserved).
+
+After updates use bin/install: a rescan can retain old QML handlers. Verify a new
+Omarchy PID and running runtime build. Host adapters use II_NATIVE_RUNTIME, never
+the Control Center plugin path. Control Center is optional.

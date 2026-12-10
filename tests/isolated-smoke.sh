@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source_root=$(realpath "${1:-$(dirname "$0")/..}")
-control_root=${2:-$HOME/.config/omarchy/plugins/omarchical-impulse.control-center}
+control_root=${2:-$HOME/.config/omarchy/plugins/omarchical-impulse.runtime}
 probe_root=$(mktemp -d /tmp/ii-native-mpris-probe.XXXXXXXX)
 mkdir -p "$probe_root/plugin/vendor"
 cp -a "$control_root/vendor/ii" "$probe_root/plugin/vendor/ii"

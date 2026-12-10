@@ -1,46 +1,11 @@
 #!/usr/bin/env python3
-"""Install the host adapter; activation changes only the old widget's ID."""
-import argparse
-import datetime
-import json
+"""Manage only this element; the shared runtime stays available to others."""
 import os
 from pathlib import Path
-import shutil
-p=argparse.ArgumentParser()
-p.add_argument('--activate',action='store_true',help='replace the old MPRIS ID in its existing layout position, without restarting')
-p.add_argument('--config-home',type=Path,default=Path(os.environ.get('XDG_CONFIG_HOME',Path.home()/'.config')))
-a=p.parse_args()
-r=Path(__file__).resolve().parent.parent
-plugins=a.config_home/'omarchy/plugins'
-control=plugins/'omarchical-impulse.control-center'
-if not (control/'bin/ii-control-center').is_file():
-    raise SystemExit('Install Omarchical Impulse Control Center first; this adapter shares its runtime.')
-if a.activate and not (control/'vendor/ii/modules/nativeMediaBridge/NativeMediaBridge.qml').is_file():
-    raise SystemExit('The shared runtime is missing its MPRIS bridge. Update Omarchical Impulse Control Center first.')
-destination=plugins/'omarchical-impulse.mpris'
-if r.resolve()!=destination.resolve():
-    shutil.copytree(r,destination,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','__pycache__'))
-if a.activate:
-    config=a.config_home/'omarchy/shell.json'
-    document=json.loads(config.read_text())
-    previous=('trevor.ii-native-mpris','trevor.ii-mpris-indicator')
-    current='omarchical-impulse.mpris'
-    layout=document.get('bar',{}).get('layout',{})
-    existing=[(section,i,row) for section,rows in layout.items() if isinstance(rows,list) for i,row in enumerate(rows) if isinstance(row,dict) and row.get('id') in previous]
-    if not existing:
-        if not any(isinstance(rows,list) and any(isinstance(row,dict) and row.get('id')==current for row in rows) for rows in layout.values()):
-            raise SystemExit('Old MPRIS slot not found; no layout was changed. Add the widget through Omarchy settings.')
-    else:
-        stamp=datetime.datetime.now().strftime('%Y%m%dT%H%M%S')
-        backup=destination/'rollback'/stamp
-        backup.mkdir(parents=True,exist_ok=True)
-        shutil.copy2(config,backup/'shell.json')
-        (backup/'slots.json').write_text(json.dumps([{'section':section,'index':i,'original':row.copy()} for section,i,row in existing],indent=2)+'\n')
-        for section,i,row in existing:
-            row['id']=current
-        temp=config.with_suffix('.ii-native-mpris.tmp')
-        temp.write_text(json.dumps(document,indent=2)+'\n')
-        temp.replace(config)
-        print('Replaced only the old MPRIS widget ID; its section, position, and settings are preserved. Backup:',backup)
-print('Installed:',destination)
-print('No shell restart was performed. The existing original plugin has not been deleted.')
+import subprocess
+import sys
+root = Path(__file__).resolve().parent.parent
+runtime = Path(os.environ.get("II_NATIVE_RUNTIME", str(Path.home()/".config/omarchy/plugins/omarchical-impulse.runtime")))
+if not (runtime/"bin/manage").is_file():
+    raise SystemExit("Install Omarchical Impulse Runtime first: run its bin/install [--packages].")
+sys.exit(subprocess.call([sys.executable, str(runtime/"bin/manage"), "install", "mpris", str(root), *sys.argv[1:]]))
