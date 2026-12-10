@@ -104,3 +104,11 @@ can map that alias to different fonts in `quickshell` and `qs`. The adapter also
 clears ii's variable-font axes and uses normal weight for bar labels rather
 than retaining upstream's explicit `wght=450`. The host smoke test reproduces
 an executable-scoped font alias; the native test asserts normal weight/empty axes.
+
+## Current archive-test limitation
+
+The 2026-12-10 source archive passes Omarchy validation and its fixture reports
+metadata, styling, transport, and artwork activation. Its final visualizer check
+reported zero Cava points (an earlier development-checkout run reported 50), so
+the full fixture script did not pass on that run. Cava/popup timing and physical
+dragging need further verification before a stable release.
