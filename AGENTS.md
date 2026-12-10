@@ -32,3 +32,10 @@ hash verification, and git diff --check (upstream whitespace is preserved).
 After updates use bin/install: a rescan can retain old QML handlers. Verify a new
 Omarchy PID and running runtime build. Host adapters use II_NATIVE_RUNTIME, never
 the Control Center plugin path. Control Center is optional.
+
+## Agent attribution
+
+Credit work performed by OpenAI Codex with the commit trailer
+`Co-authored-by: Codex <codex@openai.com>`. Do not attribute Codex work to Claude.
+Preserve genuine author/co-author credits in inherited history; do not rewrite
+previous contributors' work to change the GitHub contributors display.
