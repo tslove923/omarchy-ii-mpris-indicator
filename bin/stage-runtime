@@ -18,11 +18,14 @@ bridge.parent.mkdir(parents=True,exist_ok=True)
 shutil.copy2(r/"native/NativeMediaBridge.qml",bridge)
 shutil.copy2(r/"native/qmldir",bridge.parent/"qmldir")
 mount=a.runtime/"modules/nativeMediaBridge"
-if not mount.exists():
-    mount.symlink_to("../../../native/mpris",target_is_directory=True)
+if mount.is_symlink():
+    if mount.resolve() != bridge.parent.resolve():
+        raise SystemExit("Refusing foreign nativeMediaBridge symlink")
+    mount.unlink()
 helper=bridge.parent/"fetch-cover"
 shutil.copy2(r/"bin/fetch-cover",helper)
 helper.chmod(0o755)
+shutil.copytree(bridge.parent,mount,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
 player=a.runtime/"modules/ii/mediaControls/PlayerControl.qml"
 s=player.read_text()
 old = 'command: [ "bash", "-c", `[ -f ${artFilePath} ] || curl -4 -sSL \'${targetFile}\' -o \'${artFilePath}\'` ]'
