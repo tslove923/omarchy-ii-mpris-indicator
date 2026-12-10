@@ -9,7 +9,7 @@ import qs.Commons as Commons
 // running in the independent ii namespace. Host-owned input preserves dragging.
 BarWidget {
     id: root
-    moduleName: "trevor.ii-native-mpris"
+    moduleName: "omarchical-impulse.mpris"
     property real nativeWidth: 120
     // Song titles must not resize this slot or push adjacent bar widgets.
     implicitWidth: Math.max(28, Math.min(800, Number(setting("width", setting("maxWidth", 180)))))

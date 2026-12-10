@@ -12,21 +12,21 @@ p.add_argument('--config-home',type=Path,default=Path(os.environ.get('XDG_CONFIG
 a=p.parse_args()
 r=Path(__file__).resolve().parent.parent
 plugins=a.config_home/'omarchy/plugins'
-control=plugins/'trevor.ii-native-control-center'
+control=plugins/'omarchical-impulse.control-center'
 if not (control/'bin/ii-control-center').is_file():
-    raise SystemExit('Install ii Native Control Center first; this adapter shares its real upstream runtime.')
+    raise SystemExit('Install Omarchical Impulse Control Center first; this adapter shares its runtime.')
 if a.activate and not (control/'vendor/ii/modules/nativeMediaBridge/NativeMediaBridge.qml').is_file():
-    raise SystemExit('The native MPRIS bridge is not integrated yet. Stage it in the shared runtime before activation.')
-destination=plugins/'trevor.ii-native-mpris'
+    raise SystemExit('The shared runtime is missing its MPRIS bridge. Update Omarchical Impulse Control Center first.')
+destination=plugins/'omarchical-impulse.mpris'
 if r.resolve()!=destination.resolve():
     shutil.copytree(r,destination,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','__pycache__'))
 if a.activate:
     config=a.config_home/'omarchy/shell.json'
     document=json.loads(config.read_text())
-    previous='trevor.ii-mpris-indicator'
-    current='trevor.ii-native-mpris'
+    previous=('trevor.ii-native-mpris','trevor.ii-mpris-indicator')
+    current='omarchical-impulse.mpris'
     layout=document.get('bar',{}).get('layout',{})
-    existing=[(section,i,row) for section,rows in layout.items() if isinstance(rows,list) for i,row in enumerate(rows) if isinstance(row,dict) and row.get('id')==previous]
+    existing=[(section,i,row) for section,rows in layout.items() if isinstance(rows,list) for i,row in enumerate(rows) if isinstance(row,dict) and row.get('id') in previous]
     if not existing:
         if not any(isinstance(rows,list) and any(isinstance(row,dict) and row.get('id')==current for row in rows) for rows in layout.values()):
             raise SystemExit('Old MPRIS slot not found; no layout was changed. Add the widget through Omarchy settings.')

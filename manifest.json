@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "id": "trevor.ii-native-mpris",
-  "name": "ii Native MPRIS",
+  "id": "omarchical-impulse.mpris",
+  "name": "Omarchical Impulse — MPRIS",
   "version": "1.0.0",
   "author": "tslove923",
   "license": "GPL-3.0-only",
@@ -13,13 +13,22 @@
     "barWidget": "ui/Bar.qml"
   },
   "barWidget": {
-    "displayName": "ii Native MPRIS",
+    "displayName": "Omarchical Impulse MPRIS",
     "category": "Media",
     "allowMultiple": false,
     "defaultSection": "left",
-    "defaults": { "width": 180 },
+    "defaults": {
+      "width": 180
+    },
     "schema": [
-      { "key": "width", "type": "number", "label": "Width (px)", "min": 28, "max": 800, "defaultValue": 180 }
+      {
+        "key": "width",
+        "type": "number",
+        "label": "Width (px)",
+        "min": 28,
+        "max": 800,
+        "defaultValue": 180
+      }
     ]
   }
 }

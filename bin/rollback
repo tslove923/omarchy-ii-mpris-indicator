@@ -5,11 +5,19 @@ import os
 from pathlib import Path
 config=Path(os.environ.get('XDG_CONFIG_HOME',Path.home()/'.config'))/'omarchy/shell.json'
 document=json.loads(config.read_text())
+records=sorted((Path(__file__).resolve().parent.parent/'rollback').glob('*/slots.json'),reverse=True)
+if not records:
+    raise SystemExit('No activation backup found. Remove the widget through Omarchy bar settings instead.')
+slots=json.loads(records[0].read_text())
+previous={slot['original']['id'] for slot in slots}
+if len(previous)!=1:
+    raise SystemExit('Activation backup contains different previous IDs; restore the desired widget through bar settings.')
+previous=previous.pop()
 for rows in document.get('bar',{}).get('layout',{}).values():
     if not isinstance(rows,list):continue
     for row in rows:
-        if isinstance(row,dict) and row.get('id')=='trevor.ii-native-mpris':
-            row['id']='trevor.ii-mpris-indicator'
+        if isinstance(row,dict) and row.get('id')=='omarchical-impulse.mpris':
+            row['id']=previous
 temp=config.with_suffix('.ii-mpris-rollback.tmp')
 temp.write_text(json.dumps(document,indent=2)+'\n')
 temp.replace(config)

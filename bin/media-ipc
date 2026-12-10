@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import runpy
 import sys
-root = Path(os.environ.get("II_NATIVE_CONTROL_CENTER", str(Path.home()/".config/omarchy/plugins/trevor.ii-native-control-center")))
+root = Path(os.environ.get("II_NATIVE_CONTROL_CENTER", str(Path.home()/".config/omarchy/plugins/omarchical-impulse.control-center")))
 launcher = runpy.run_path(str(root/"bin/ii-control-center"))
 result = launcher["ipc"]("nativeMedia", *sys.argv[1:])
 sys.stdout.write(result.stdout)
