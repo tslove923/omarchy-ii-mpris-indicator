@@ -24,6 +24,7 @@ if [[ "$2" == action ]]; then
   printf '%s\n' "$3" >> "$MPRIS_HOST_PROBE/actions"
 else
   printf '%s\n' "$@" > "$MPRIS_HOST_PROBE/geometry-argv"
+printf '%s\n' "$2" >> "$MPRIS_HOST_PROBE/geometry-actions"
 fi
 printf '128\n'
 CHILD
@@ -54,6 +55,7 @@ ShellRoot {
     }
     PanelWindow {
         id: window
+        property bool underFullscreen: false
         visible: true
         anchors { top: true; left: true }
         margins { left: 20; top: 100 }
@@ -62,6 +64,8 @@ ShellRoot {
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
     }
+    Timer { interval: 400; running: true; onTriggered: window.underFullscreen = true }
+    Timer { interval: 900; running: true; onTriggered: window.underFullscreen = false }
     Component.onCompleted: {
         const component = Qt.createComponent(@@WRAPPER@@);
         if (component.status !== Component.Ready) { console.error("HOST_FAIL",component.errorString());Qt.quit();return; }
@@ -98,6 +102,15 @@ rg -q 'HOST_INPUT_PASS' "$probe/host.log"
 [[ $(sed -n 8p "$probe/geometry-argv") != monospace ]]
 [[ $(sed -n 9p "$probe/geometry-argv") -gt 0 ]]
 [[ $(sed -n 10p "$probe/geometry-argv") == \#* ]]
+python3 - "$probe/geometry-actions" <<'CHECK'
+from pathlib import Path
+import sys
+rows=Path(sys.argv[1]).read_text().splitlines()
+hidden=rows.index('hide')
+assert any(row.startswith('geometry') for row in rows[:hidden]), rows
+assert any(row.startswith('geometry') for row in rows[hidden+1:]), rows
+print('HOST_FULLSCREEN_HIDE_AND_RESTORE_PASS')
+CHECK
 cat "$probe/geometry-argv"
 if rg 'HOST_FAIL|ReferenceError:|TypeError:|is not a type|Cannot assign to non-existent property' "$probe/host.log";then exit 1;fi
 printf 'HOST_WRAPPER_PASS %s\n' "$probe"

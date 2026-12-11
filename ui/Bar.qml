@@ -51,10 +51,22 @@ BarWidget {
     }
     Timer { id: hoverOpen; interval: 400; onTriggered: root.sendAction("hover") }
     function sync() {
-        if (!root.visible || root.width < 1 || !root.QsWindow.window || heartbeat.running) return;
+        if (!root.QsWindow.window || heartbeat.running) return;
         const window = root.QsWindow.window;
         const screen = window.screen;
         if (!screen) return;
+        // The host keeps its bar window mapped under fullscreen, but drops
+        // its input. A separate overlay must explicitly follow that policy.
+        if (!root.visible || root.width < 1 || window.visible === false || window.underFullscreen === true) {
+            const key = "hidden:" + screen.name;
+            if (lastGeometry === key && Date.now() - lastSent < 1000) return;
+            lastGeometry = key;
+            lastSent = Date.now();
+            heartbeat.command = ["python3", bridge, "hide", screen.name];
+            heartbeat.running = true;
+            return;
+        }
+
         // Wayland intentionally does not expose global QWindow coordinates.
         // Use layer anchors/margins plus the item's actual window-local point.
         const pos = root.mapToItem(window.contentItem, 0, 0);
